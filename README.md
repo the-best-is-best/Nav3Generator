@@ -77,7 +77,7 @@ interface Routes : NavKey
 annotation class NavDestination(
     val name: String = "",      // Custom name for the route (e.g. "Splash")
     val group: String = "",     // Optional nesting group (e.g. "Secure")
-    val wrapper: String = ""    // Optional wrapper function name (e.g. "SecureWrapper")
+    val wrapper: Array<String> = [] // Optional list of wrapper function names (e.g. ["SecureWrapper"])
 )
 ```
 
@@ -96,12 +96,18 @@ interface Routes : NavKey
 
 ```kotlin
 @Composable
-@NavDestination(name = "Home", group = "Secure", wrapper = "SecureWrapper")
+@NavDestination(name = "Home", group = "Secure", wrapper = ["SecureWrapper"])
 fun HomeScreen(
     x: Int,                         // Data: Automatically added to RoutesDestinations.Secure.Home
     onDialogOpen: (Boolean) -> Unit // Action: Automatically added to RoutesHomeActions
 ) {
     Text("Home Screen with value $x")
+}
+
+@Composable
+@NavDestination(name = "Profile", wrapper = ["AuthWrapper", "SecureWrapper"])
+fun ProfileScreen() {
+    Text("Profile Screen")
 }
 ```
 
@@ -150,7 +156,9 @@ kotlin {
 - **Generated code path**: `build/generated/ksp/`
 - **Full Type-Safety**: Any change in screen parameters is immediately reflected in the generated routes and actions.
 - **Zero Manual Mapping**: No more manual `polymorphic { subclass(...) }` or huge `when` blocks.
-- **Wrapper Support**: The `wrapper` function must take a single `@Composable () -> Unit` parameter named `content`.
+- **Wrapper Support**: The `wrapper` function must take a single `@Composable () -> Unit` parameter
+  named `content`. You can provide multiple wrappers, and they will be nested in the order they are
+  listed.
 
 ---
 

@@ -1,10 +1,25 @@
 package io.github.tbib.nav3generator.compiler
 
-import com.google.devtools.ksp.processing.*
-import com.google.devtools.ksp.symbol.*
-import com.squareup.kotlinpoet.*
+import com.google.devtools.ksp.processing.CodeGenerator
+import com.google.devtools.ksp.processing.KSPLogger
+import com.google.devtools.ksp.processing.Resolver
+import com.google.devtools.ksp.processing.SymbolProcessor
+import com.google.devtools.ksp.symbol.KSAnnotated
+import com.google.devtools.ksp.symbol.KSClassDeclaration
+import com.google.devtools.ksp.symbol.KSDeclaration
+import com.google.devtools.ksp.symbol.KSFunctionDeclaration
+import com.google.devtools.ksp.symbol.KSType
+import com.squareup.kotlinpoet.ClassName
+import com.squareup.kotlinpoet.FileSpec
+import com.squareup.kotlinpoet.FunSpec
+import com.squareup.kotlinpoet.KModifier
 import com.squareup.kotlinpoet.ParameterizedTypeName.Companion.parameterizedBy
-import com.squareup.kotlinpoet.ksp.*
+import com.squareup.kotlinpoet.PropertySpec
+import com.squareup.kotlinpoet.TypeSpec
+import com.squareup.kotlinpoet.buildCodeBlock
+import com.squareup.kotlinpoet.ksp.toClassName
+import com.squareup.kotlinpoet.ksp.toTypeName
+import com.squareup.kotlinpoet.ksp.writeTo
 
 class NavProcessor(
     private val codeGenerator: CodeGenerator,
@@ -186,14 +201,16 @@ class NavProcessor(
             val annotation = dest.annotations.find { it.shortName.asString() == "NavDestination" }
             val customName = annotation?.arguments?.find { it.name?.asString() == "name" }?.value as? String
             val groupName = annotation?.arguments?.find { it.name?.asString() == "group" }?.value as? String
-            val wrapperName = annotation?.arguments?.find { it.name?.asString() == "wrapper" }?.value as? String
+            val wrappers =
+                (annotation?.arguments?.find { it.name?.asString() == "wrapper" }?.value as? List<*>)?.filterIsInstance<String>()
+                    ?: emptyList()
             val routeName = if (!customName.isNullOrBlank()) customName else dest.simpleName.asString().removeSuffix("Screen")
             val fullRoutePath = if (!groupName.isNullOrBlank()) "$groupName.$routeName" else routeName
 
             entryProviderFun.beginControlFlow("is %L.%L ->", generatedName, fullRoutePath)
             entryProviderFun.beginControlFlow("NavEntry(key)")
-            
-            if (!wrapperName.isNullOrBlank()) {
+
+            wrappers.forEach { wrapperName ->
                 val wrapperClassName = allFunctions[wrapperName]
                 if (wrapperClassName != null) {
                     entryProviderFun.beginControlFlow("%T", wrapperClassName)
@@ -216,8 +233,8 @@ class NavProcessor(
             
             val screenClassName = ClassName(dest.packageName.asString(), dest.simpleName.asString())
             entryProviderFun.addStatement("%T(%L)", screenClassName, args.joinToString(", "))
-            
-            if (!wrapperName.isNullOrBlank()) entryProviderFun.endControlFlow()
+
+            repeat(wrappers.size) { entryProviderFun.endControlFlow() }
             entryProviderFun.endControlFlow().endControlFlow()
         }
         entryProviderFun.addStatement("else -> error(\"Unknown NavKey ${'$'}key\")").endControlFlow()

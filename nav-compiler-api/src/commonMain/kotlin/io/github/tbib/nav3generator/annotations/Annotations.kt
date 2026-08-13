@@ -1,7 +1,5 @@
 package io.github.tbib.nav3generator.annotations
 
-import kotlin.reflect.KClass
-
 @Target(AnnotationTarget.CLASS)
 @Retention(AnnotationRetention.SOURCE)
 annotation class NavGenerate
@@ -10,12 +8,12 @@ annotation class NavGenerate
  * Annotate your Composable screen functions with this.
  * @param name The name of the generated route class. If empty, uses the function name.
  * @param group Optional group name for nesting (e.g., "Secure").
- * @param wrapper Optional name of a Composable function that wraps this screen.
+ * @param wrapper Optional list of Composable functions that wrap this screen.
  */
 @Target(AnnotationTarget.FUNCTION)
 @Retention(AnnotationRetention.SOURCE)
 annotation class NavDestination(
     val name: String = "",
     val group: String = "",
-    val wrapper: String = ""
+    val wrapper: Array<String> = []
 )

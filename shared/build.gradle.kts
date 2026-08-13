@@ -31,8 +31,8 @@ kotlin {
     wasmJs {
         browser()
     }
-    
-    androidLibrary {
+
+    android {
        namespace = "io.github.tbib.nav3generator.shared"
        compileSdk = libs.versions.android.compileSdk.get().toInt()
        minSdk = libs.versions.android.minSdk.get().toInt()
@@ -54,14 +54,25 @@ kotlin {
             implementation(libs.androidx.lifecycle.viewmodelCompose)
             implementation(libs.androidx.lifecycle.runtimeCompose)
         }
-        
+
         commonMain.configure {
             kotlin.srcDir(layout.buildDirectory.dir("generated/ksp/metadata/commonMain/kotlin"))
+        }
+
+        val jsMain by getting {
+            dependencies {
+                implementation(libs.wrappers.browser)
+            }
+        }
+
+        val wasmJsMain by getting {
+            dependencies {
+                implementation(libs.wrappers.browser)
+            }
         }
     }
 }
 
 dependencies {
-    val navCompiler = project(":nav-compiler")
-    add("kspCommonMainMetadata", navCompiler)
- }
+    add("kspCommonMainMetadata", project(":nav-compiler"))
+}
